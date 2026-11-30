@@ -29,6 +29,9 @@ public enum ErrorCode implements ApiResponseCode {
     USER_DELETED(false, "USER_OO4", "Tài khoản đã bị xóa", HttpStatus.FORBIDDEN),
     ACCOUNT_LOCKED(false, "USER_005", "Tài khoản đang bị tạm khóa", HttpStatus.BAD_REQUEST),
 
+    // Cinema
+    CINEMA_CENTER_ALREADY_EXISTED(false, "CINEMA_001", "Rạp chiếu phim này này đã tồn tại", HttpStatus.CONFLICT),
+
     // Auth
     INVALID_CREDENTIALS(false, "AUTH_001", "Email hoặc mật khẩu không đúng", HttpStatus.UNAUTHORIZED),
     TOKEN_EXPIRED(false, "AUTH_002", "Token đã hết hạn", HttpStatus.UNAUTHORIZED),

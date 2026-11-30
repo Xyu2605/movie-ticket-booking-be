@@ -1,8 +1,11 @@
 package com.ticket_booking.entity;
 
 import java.time.Instant;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+
+import org.hibernate.annotations.DialectOverride.JoinFormula;
 
 import jakarta.annotation.Generated;
 import jakarta.persistence.Column;
@@ -16,8 +19,25 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
+import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 @Entity
+@Table(
+    name = "cinema_room",
+    schema = "cinema",
+    uniqueConstraints = {
+        @UniqueConstraint(name = "uk_room_center_name", columnNames = "name")
+    }
+)
+@Getter
+@Setter
+@AllArgsConstructor
+@NoArgsConstructor
 public class CinemaRoom {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -26,8 +46,18 @@ public class CinemaRoom {
     @Column(name = "name", nullable = false)
     private String name;
 
+    @Column(name = "code")
+    private String code;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(
+        name = "cenima_center_id",
+        nullable = false
+    )
+    private CinemaCenter cinemaCenter;
+
     @OneToMany(mappedBy = "room", fetch = FetchType.LAZY)
-    private Set<Seat> seats;
+    private Set<Seat> seats = new HashSet<>();
 
     @Column(name = "created_At")
     Instant createdAt;
