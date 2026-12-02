@@ -1,8 +1,10 @@
 package com.ticket_booking.entity;
 
+import java.time.Instant;
 import java.util.UUID;
 
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -27,6 +29,17 @@ public class Showtime {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    @OneToOne
+    @OneToOne(fetch = FetchType.LAZY)
     private Movie movie;
+
+    @OneToOne
+    private CinemaRoom cinemaRoom;
+
+    private Instant startTime;
+
+    private Instant endTime;
+
+    private Instant createdAt;
+
+    private Instant updatedAt;
 }

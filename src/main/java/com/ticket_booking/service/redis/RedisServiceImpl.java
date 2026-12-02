@@ -10,6 +10,8 @@ import java.util.concurrent.TimeUnit;
 import org.springframework.data.redis.core.HashOperations;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -108,5 +110,33 @@ public class RedisServiceImpl<K, F, V> implements RedisService<K, F, V>{
     @Override
     public void expire(K key, Duration time){
         redisTemplate.expire(key, time);
+    }
+
+    @Override
+    public void evictAfterCommit(K key){
+
+        if (!TransactionSynchronizationManager.isSynchronizationActive() || !TransactionSynchronizationManager.isActualTransactionActive()) {
+            log.warn("No active transaction. Evicting cache immediately.");
+            tryEvict(key);
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                tryEvict(key);
+            }
+        });
+    }
+
+    private void tryEvict(K key){
+        try {
+            delete(key);
+            log.info("[CACHE EVICT] key={}", key);
+        } catch (Exception e) {
+            log.warn(
+                "[Cache Error] Redis delete failed. key={}",
+                key, e
+            );
+        }
     }
 }

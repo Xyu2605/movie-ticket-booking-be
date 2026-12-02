@@ -44,6 +44,9 @@ public class CinemaCenter {
     @Column(name = "name", nullable = false, length = 255)
     private String name;
 
+    @Column(name = "address", nullable = false, length = 255)
+    private String address;
+
     @OneToMany(mappedBy = "cinemaCenter", fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<CinemaRoom> cinemaRooms = new HashSet<>();
 

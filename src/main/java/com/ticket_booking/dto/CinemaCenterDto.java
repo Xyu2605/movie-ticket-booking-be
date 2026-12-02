@@ -7,6 +7,7 @@ public record CinemaCenterDto(
     Long id,
     String code,
     String name,
+    String address,
     Set<CinemaRoomDto> cinemaRoomDtos,
     Instant createdAt,
     Instant updatedAt

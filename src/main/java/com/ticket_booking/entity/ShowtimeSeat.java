@@ -1,5 +1,6 @@
 package com.ticket_booking.entity;
 
+import java.lang.annotation.ElementType;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
@@ -9,6 +10,8 @@ import com.ticket_booking.enums.SeatType;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -36,7 +39,6 @@ import lombok.Setter;
 )
 @Getter
 @Setter
-@AllArgsConstructor
 @NoArgsConstructor
 public class ShowtimeSeat {
 
@@ -48,10 +50,11 @@ public class ShowtimeSeat {
     @JoinColumn(name = "showtime_id", nullable = false)
     private Showtime showtime;
 
-    @OneToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "seat_id", nullable = false)
     private Seat seat;
 
+    @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)
     private SeatStatus seatStatus = SeatStatus.AVAILABLE;
 
@@ -61,12 +64,15 @@ public class ShowtimeSeat {
     @Column(name = "held_by_user_id")
     private UUID heldByUserId;
 
+    @Column(name = "hold_token", length = 100)
+    private String holdToken;
+
     @Column(name = "hold_expires_at")
     private Instant holdExpiresAt;
-    
+
     @Version
     @Column(name = "version", nullable = false)
-    private Long version;
+    private Long version = 0L;
 
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
@@ -79,7 +85,6 @@ public class ShowtimeSeat {
         Instant now = Instant.now();
         this.createdAt = now;
         this.updatedAt = now;
-        this.version = 0L;
     }
 
     @PreUpdate

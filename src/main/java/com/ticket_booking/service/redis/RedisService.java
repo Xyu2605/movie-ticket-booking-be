@@ -37,4 +37,5 @@ public interface RedisService<K, F, V> {
     
     Long increment(K key);
     
+    void evictAfterCommit(K key);
 }
