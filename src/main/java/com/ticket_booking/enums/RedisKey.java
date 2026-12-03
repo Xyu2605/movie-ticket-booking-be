@@ -23,4 +23,5 @@ public final class RedisKey {
     // cinema
     public static final String CINEMA_CENTER_BY_ID = "cinema:center:id:";
     public static final String CINEMA_CENTER_BY_NAME = "cinema:center:name:";
+    public static final String ALL_CINEMA_CENTERS_KEY = "cinema-center:all";
 }

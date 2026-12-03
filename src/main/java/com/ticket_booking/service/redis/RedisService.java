@@ -1,6 +1,7 @@
 package com.ticket_booking.service.redis;
 
 import java.time.Duration;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -35,7 +36,5 @@ public interface RedisService<K, F, V> {
 
     void expire(K key, Duration time);
     
-    Long increment(K key);
-    
-    void evictAfterCommit(K key);
+    void evictAfterCommit(Collection<K> keys);
 }

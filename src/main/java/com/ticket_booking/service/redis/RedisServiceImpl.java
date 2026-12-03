@@ -2,6 +2,7 @@ package com.ticket_booking.service.redis;
 
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -101,42 +102,43 @@ public class RedisServiceImpl<K, F, V> implements RedisService<K, F, V>{
     }
 
     @Override
-    public Long increment(K key){
-        Long count = redisTemplate.opsForValue().increment(key);
-
-        return count;
-    }
-
-    @Override
     public void expire(K key, Duration time){
         redisTemplate.expire(key, time);
     }
 
     @Override
-    public void evictAfterCommit(K key){
+    public void evictAfterCommit(Collection<K> keys) {
 
-        if (!TransactionSynchronizationManager.isSynchronizationActive() || !TransactionSynchronizationManager.isActualTransactionActive()) {
-            log.warn("No active transaction. Evicting cache immediately.");
-            tryEvict(key);
+        if (keys == null || keys.isEmpty()) {
             return;
         }
-        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-            @Override
-            public void afterCommit() {
-                tryEvict(key);
-            }
-        });
+
+        Runnable evictionTask = () -> keys.forEach(this::tryEvict);
+
+        if (!TransactionSynchronizationManager.isSynchronizationActive()
+                || !TransactionSynchronizationManager.isActualTransactionActive()) {
+
+            log.warn("No active transaction. Evicting cache immediately.");
+            evictionTask.run();
+            return;
+        }
+
+        TransactionSynchronizationManager.registerSynchronization(
+                new TransactionSynchronization() {
+                    @Override
+                    public void afterCommit() {
+                        evictionTask.run();
+                    }
+                }
+        );
     }
 
-    private void tryEvict(K key){
+    private void tryEvict(K key) {
         try {
             delete(key);
             log.info("[CACHE EVICT] key={}", key);
         } catch (Exception e) {
-            log.warn(
-                "[Cache Error] Redis delete failed. key={}",
-                key, e
-            );
+            log.warn("[Cache Error] Redis delete failed. key={}", key, e);
         }
     }
 }

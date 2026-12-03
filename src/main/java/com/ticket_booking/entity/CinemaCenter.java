@@ -47,6 +47,9 @@ public class CinemaCenter {
     @Column(name = "address", nullable = false, length = 255)
     private String address;
 
+    @Column(name ="is_active")
+    private boolean isActive;
+
     @OneToMany(mappedBy = "cinemaCenter", fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<CinemaRoom> cinemaRooms = new HashSet<>();
 
@@ -61,6 +64,7 @@ public class CinemaCenter {
         Instant now = Instant.now();
         this.createdAt = now;
         this.updatedAt = now;
+        this.isActive = true;
     }
 
     @PreUpdate

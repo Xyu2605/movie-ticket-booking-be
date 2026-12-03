@@ -1,23 +1,19 @@
 package com.ticket_booking.service.cinema.cinema_center;
 
 import java.time.Duration;
-import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Collector;
 import java.util.stream.Collectors;
 
-import org.springframework.dao.DataAccessException;
-import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.TransactionManager;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 
+import com.fasterxml.jackson.databind.JavaType;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ticket_booking.dto.CinemaCenterDto;
 import com.ticket_booking.dto.request.CreateCinemaCenterRequest;
+import com.ticket_booking.dto.request.UpdateCinemaCenterRequest;
 import com.ticket_booking.entity.CinemaCenter;
 import com.ticket_booking.enums.ErrorCode;
 import com.ticket_booking.enums.RedisKey;
@@ -37,6 +33,7 @@ public class CinemaCenterServiceImpl implements CinemaCenterService{
     private final RedisService<String,String,CinemaCenterDto> redisService;
     private final CinemaCenterMapper cinemaCenterMapper;
     private final StringRedisTemplate stringRedisTemplate;
+    private final ObjectMapper objectMapper;
     
     @Override
     public CinemaCenter getCinemaCennterEntityById(Long id){
@@ -59,15 +56,66 @@ public class CinemaCenterServiceImpl implements CinemaCenterService{
         CinemaCenter cinemaCenter = getCinemaCennterEntityById(centerId);
         CinemaCenterDto cinemaCenterDto = cinemaCenterMapper.toDto(cinemaCenter);
         setCachedCinemaCenterDto(key, cinemaCenterDto);
+        setCachedCinemaCenterDto(RedisKey.CINEMA_CENTER_BY_NAME + cinemaCenter.getName(), cinemaCenterDto);
         return cinemaCenterDto;
     }
 
     @Override
     public List<CinemaCenterDto> getAll(){
-        return cinemaCenterRepository.findAll()
+        Optional<List<CinemaCenterDto>> cached = getCachedAllCinemaCenters(RedisKey.ALL_CINEMA_CENTERS_KEY);
+        if(cached.isPresent()){
+            return cached.get();
+        }
+        List<CinemaCenterDto>  cinemaCenters = cinemaCenterRepository.findAll()
             .stream()
             .map(cinemaCenterMapper :: toDto)
             .collect(Collectors.toList());
+        setCachedAllCinemaCenter(null, cinemaCenters);    
+        return cinemaCenters;
+    }
+
+    private Optional<List<CinemaCenterDto>> getCachedAllCinemaCenters(String key) {
+        try {
+            String json = stringRedisTemplate.opsForValue().get(key);
+
+            if (json == null) {
+                log.debug("[Cache MISS] {}", key);
+                return Optional.empty();
+            }
+
+            JavaType listType = objectMapper.getTypeFactory()
+                    .constructCollectionType(
+                            List.class,
+                            CinemaCenterDto.class
+                    );
+
+            List<CinemaCenterDto> cached =
+                    objectMapper.readValue(json, listType);
+
+            log.info("[Cache HIT] {}", key);
+            return Optional.of(cached);
+
+        } catch (Exception e) {
+            log.warn("[Cache Error] Redis read failed. key={}", key, e);
+            return Optional.empty();
+        }
+    }
+
+    private void setCachedAllCinemaCenter(String key, List<CinemaCenterDto> cinemaCenters) {
+        try {
+            String json = objectMapper.writeValueAsString(cinemaCenters);
+
+            stringRedisTemplate.opsForValue().set(
+                    key,
+                    json,
+                    Duration.ofMinutes(15)
+            );
+
+            log.info("[CACHE SET] key={}", key);
+
+        } catch (Exception e) {
+            log.warn("[Cache Error] Redis write failed. key={}", key, e);
+        }
     }
 
     private Optional<CinemaCenterDto> getCachedCinemaCenterDto(String key){
@@ -108,6 +156,7 @@ public class CinemaCenterServiceImpl implements CinemaCenterService{
             newCinemaCenter.setName(request.name());
             newCinemaCenter.setCode(request.code());
             CinemaCenter saved = cinemaCenterRepository.save(newCinemaCenter);
+            redisService.evictAfterCommit(List.of(RedisKey.ALL_CINEMA_CENTERS_KEY));
             CinemaCenterDto dto = cinemaCenterMapper.toDto(saved);
             return dto;
         }
@@ -116,38 +165,33 @@ public class CinemaCenterServiceImpl implements CinemaCenterService{
     @Override
     @Transactional
     public void delete(Long centerId){
-        String key = RedisKey.CINEMA_CENTER_BY_ID + centerId;
         CinemaCenter cinemaCenter = getCinemaCennterEntityById(centerId);
         cinemaCenterRepository.delete(cinemaCenter);
-        evictAfterCommit(key);
-
+        redisService.evictAfterCommit(List.of(RedisKey.CINEMA_CENTER_BY_ID + centerId, RedisKey.ALL_CINEMA_CENTERS_KEY));
     }
 
-    private void evictAfterCommit(String key) {
-        // kiem tran transction con hoatt dong khong?
-        if (!TransactionSynchronizationManager.isSynchronizationActive() || !TransactionSynchronizationManager.isActualTransactionActive()) {
-            log.warn("No active transaction. Evicting cache immediately.");
-            tryEvict(key);
-            return;
-        }
-        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-            @Override
-            public void afterCommit() {
-                tryEvict(key);
+    @Override
+    @Transactional
+    public void updateCinemaCenter(Long centerId, UpdateCinemaCenterRequest request){
+        CinemaCenter center = getCinemaCennterEntityById(centerId);
+        if(request != null){
+            if(request.code() != null){
+                center.setCode(request.code());
             }
-        });
-    }
-
-    private void tryEvict(String key) {
-        try {
-            redisService.delete(key);
-            log.info("[CACHE EVICT] key={}", key);
-        } catch (Exception e) {
-            log.warn(
-                "[Cache Error] Redis delete failed. key={}",
-                key,
-                e
-            );
+            if(request.name() != null){
+                center.setName(request.name());
+            }
+            if(request.address() != null){
+                center.setAddress(request.address());
+            }
+            String oldName = center.getName();
+            cinemaCenterRepository.save(center);
+            redisService.evictAfterCommit(List.of(
+                RedisKey.CINEMA_CENTER_BY_ID + centerId,
+                RedisKey.CINEMA_CENTER_BY_NAME + oldName,
+                RedisKey.CINEMA_CENTER_BY_NAME + center.getName(),
+                RedisKey.ALL_CINEMA_CENTERS_KEY
+            ));
         }
     }
 }
