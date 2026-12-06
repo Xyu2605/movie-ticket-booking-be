@@ -21,7 +21,12 @@ public final class RedisKey {
     public static final String RECORD_LOGIN_FAILURES = "record_login_failures:";
 
     // cinema
-    public static final String CINEMA_CENTER_BY_ID = "cinema:center:id:";
-    public static final String CINEMA_CENTER_BY_NAME = "cinema:center:name:";
+    public static final String CINEMA_CENTER_BY_ID = "cinema-center:id:";
+    public static final String CINEMA_CENTER_BY_NAME = "cinema-center:name:";
     public static final String ALL_CINEMA_CENTERS_KEY = "cinema-center:all";
+    
+    public static final String CINEMA_ROOM_BY_ID = "cinema-room:%s:%s";
+    public static String cinemaRoomById(Long centerId, Long id) {
+        return String.format(CINEMA_ROOM_BY_ID, centerId, id);
+    }
 }

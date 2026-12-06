@@ -31,7 +31,7 @@ public enum ErrorCode implements ApiResponseCode {
 
     // Cinema
     CINEMA_CENTER_ALREADY_EXISTED(false, "CINEMA_001", "Rạp chiếu phim này này đã tồn tại", HttpStatus.CONFLICT),
-
+    CINEMA_ROOM_ALREADY_EXISTED(false, "CINEMA_ROOM_001", "Phòng chiếu phim này đã tồn tại",HttpStatus.CONFLICT),
     // Auth
     INVALID_CREDENTIALS(false, "AUTH_001", "Email hoặc mật khẩu không đúng", HttpStatus.UNAUTHORIZED),
     TOKEN_EXPIRED(false, "AUTH_002", "Token đã hết hạn", HttpStatus.UNAUTHORIZED),

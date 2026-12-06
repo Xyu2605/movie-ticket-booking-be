@@ -7,10 +7,12 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
 
 import com.ticket_booking.entity.ShowtimeSeat;
 import com.ticket_booking.enums.SeatStatus;
 
+@Repository
 public interface ShowtimeSeatRepository extends JpaRepository<ShowtimeSeat, UUID>{
     
     @Modifying(//Vì bulk UPDATE không tự đồng bộ trạng thái entity đang được quản lý

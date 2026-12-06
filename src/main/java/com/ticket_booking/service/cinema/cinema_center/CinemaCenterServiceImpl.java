@@ -36,7 +36,7 @@ public class CinemaCenterServiceImpl implements CinemaCenterService{
     private final ObjectMapper objectMapper;
     
     @Override
-    public CinemaCenter getCinemaCennterEntityById(Long id){
+    public CinemaCenter getCinemaCenterEntityById(Long id){
         CinemaCenter cinemaCenter = cinemaCenterRepository.findById(id)
             .orElseThrow(()-> new ApiException(ErrorCode.RESOURCE_NOT_FOUND));
         // CinemaCenterDto dto = cinemaCenterMapper.toDto(cinemaCenter);
@@ -53,13 +53,13 @@ public class CinemaCenterServiceImpl implements CinemaCenterService{
             return cachedCenter.get();
         }
 
-        CinemaCenter cinemaCenter = getCinemaCennterEntityById(centerId);
+        CinemaCenter cinemaCenter = getCinemaCenterEntityById(centerId);
         CinemaCenterDto cinemaCenterDto = cinemaCenterMapper.toDto(cinemaCenter);
         setCachedCinemaCenterDto(key, cinemaCenterDto);
         setCachedCinemaCenterDto(RedisKey.CINEMA_CENTER_BY_NAME + cinemaCenter.getName(), cinemaCenterDto);
         return cinemaCenterDto;
     }
-
+    
     @Override
     public List<CinemaCenterDto> getAll(){
         Optional<List<CinemaCenterDto>> cached = getCachedAllCinemaCenters(RedisKey.ALL_CINEMA_CENTERS_KEY);
@@ -70,7 +70,7 @@ public class CinemaCenterServiceImpl implements CinemaCenterService{
             .stream()
             .map(cinemaCenterMapper :: toDto)
             .collect(Collectors.toList());
-        setCachedAllCinemaCenter(null, cinemaCenters);    
+        setCachedAllCinemaCenter(RedisKey.ALL_CINEMA_CENTERS_KEY, cinemaCenters);    
         return cinemaCenters;
     }
 
@@ -165,7 +165,7 @@ public class CinemaCenterServiceImpl implements CinemaCenterService{
     @Override
     @Transactional
     public void delete(Long centerId){
-        CinemaCenter cinemaCenter = getCinemaCennterEntityById(centerId);
+        CinemaCenter cinemaCenter = getCinemaCenterEntityById(centerId);
         cinemaCenterRepository.delete(cinemaCenter);
         redisService.evictAfterCommit(List.of(RedisKey.CINEMA_CENTER_BY_ID + centerId, RedisKey.ALL_CINEMA_CENTERS_KEY));
     }
@@ -173,8 +173,9 @@ public class CinemaCenterServiceImpl implements CinemaCenterService{
     @Override
     @Transactional
     public void updateCinemaCenter(Long centerId, UpdateCinemaCenterRequest request){
-        CinemaCenter center = getCinemaCennterEntityById(centerId);
+        CinemaCenter center = getCinemaCenterEntityById(centerId);
         if(request != null){
+            String oldName = center.getName();
             if(request.code() != null){
                 center.setCode(request.code());
             }
@@ -184,7 +185,6 @@ public class CinemaCenterServiceImpl implements CinemaCenterService{
             if(request.address() != null){
                 center.setAddress(request.address());
             }
-            String oldName = center.getName();
             cinemaCenterRepository.save(center);
             redisService.evictAfterCommit(List.of(
                 RedisKey.CINEMA_CENTER_BY_ID + centerId,

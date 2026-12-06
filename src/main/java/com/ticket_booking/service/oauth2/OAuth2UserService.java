@@ -35,7 +35,6 @@ public class OAuth2UserService extends DefaultOAuth2UserService{
     public OAuth2User loadUser(OAuth2UserRequest userRequest){
         
         try{
-
             OAuth2User oAuth2User = super.loadUser(userRequest);
             return processOAuth2User(userRequest, oAuth2User);
 
