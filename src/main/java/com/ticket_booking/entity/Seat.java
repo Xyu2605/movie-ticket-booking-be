@@ -40,8 +40,14 @@ public class Seat {
     @Column(name = "row_label", nullable = false, length = 15)
     private String rowLabel;
 
+    @Column(name = "column_position", nullable = false)
+    private int columnPosition;
+
     @Column(name = "seat_number", nullable = false)
     private int seatNumber;
+
+    @Column (name = "is_active")
+    private boolean isActive;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "seat_type", nullable = false, length = 20)
@@ -58,6 +64,7 @@ public class Seat {
         Instant now = Instant.now();
         this.createdAt = now;
         this.updatedAt = now;
+        this.isActive = true;
     }
 
     @PreUpdate

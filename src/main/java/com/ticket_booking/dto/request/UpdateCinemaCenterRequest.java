@@ -4,7 +4,7 @@ public record UpdateCinemaCenterRequest(
     String code,
     String name, 
     String address,
-    boolean isActive
+    Boolean isActive
 ) {
     
 }

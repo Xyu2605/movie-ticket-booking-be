@@ -49,6 +49,9 @@ public class CinemaRoom {
     @Column(name = "code")
     private String code;
 
+    @Column (name = "is_active")
+    private boolean isActive;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(
         name = "cenima_center_id",
@@ -70,6 +73,7 @@ public class CinemaRoom {
         Instant now = Instant.now();
         this.createdAt = now;
         this.updatedAt = now;
+        this.isActive = true;
     }
 
     @PreUpdate
