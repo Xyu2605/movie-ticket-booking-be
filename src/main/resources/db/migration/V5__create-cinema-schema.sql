@@ -25,6 +25,6 @@ CREATE TABLE cinema.cinema_room (
         UNIQUE (cinema_center_id, name)
 );
 
-CREATE TABLE cinema.showtime_seat(
+CREATE TABLE cinema.seat(
     
 )

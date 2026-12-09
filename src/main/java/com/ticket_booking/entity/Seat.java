@@ -43,9 +43,6 @@ public class Seat {
     @Column(name = "column_position", nullable = false)
     private int columnPosition;
 
-    @Column(name = "seat_number", nullable = false)
-    private int seatNumber;
-
     @Column (name = "is_active")
     private boolean isActive;
 

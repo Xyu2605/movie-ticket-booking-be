@@ -31,6 +31,7 @@ import lombok.ToString;
 @AllArgsConstructor
 @Builder
 public class Permission {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -42,14 +43,15 @@ public class Permission {
     private String description;
 
     @Column(nullable = false, length = 50)
-    private String resoure;
+    private String resource;
 
     @Column(nullable = false, length = 50)
     private String action;
 
     @ManyToMany(mappedBy = "permissions")
-    @JsonIgnore // Tránh vòng lặp json
-    @ToString.Exclude // tránh vòng lặp khi log
-    @EqualsAndHashCode.Exclude // tránh bàng lăp khi equals
+    @Builder.Default
+    @JsonIgnore
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
     private Set<Role> roles = new HashSet<>();
 }

@@ -9,7 +9,6 @@ public record SeatDto(
     Long cinemaRoomId,
     String rowLabel,
     int columnPosition,
-    int seatNumber,
     SeatType seatType,
     boolean isActive,
     Instant createdAt,
