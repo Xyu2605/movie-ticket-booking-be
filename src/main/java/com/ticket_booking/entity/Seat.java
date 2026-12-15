@@ -18,12 +18,14 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
+import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 @Entity
+@Table(name = "seats", schema = "cinema")
 @Getter
 @Setter
 @AllArgsConstructor
@@ -50,10 +52,10 @@ public class Seat {
     @Column(name = "seat_type", nullable = false, length = 20)
     private SeatType seatType;
 
-    @Column(name = "created_At")
+    @Column(name = "created_at")
     Instant createdAt;
 
-    @Column(name = "updated_At")
+    @Column(name = "updated_at")
     Instant updatedAt;
 
     @PrePersist

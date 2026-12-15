@@ -5,12 +5,15 @@ import java.io.IOException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import com.ticket_booking.security.user.CustomUserDetailsService;
 import com.ticket_booking.service.jwt.JwtServiceImpl;
+import com.ticket_booking.service.redis.RedisService;
+import com.ticket_booking.service.redis.tokenblacklist.TokenBlacklistService;
 import com.ticket_booking.service.redis.tokenblacklist.TokenBlacklistServiceImpl;
 
 import io.jsonwebtoken.JwtException;
@@ -28,15 +31,13 @@ import lombok.extern.slf4j.Slf4j;
 public class JwtAuthenticationFilter extends OncePerRequestFilter{
     
     private final CustomUserDetailsService customUserDetailsService;
-    private final TokenBlacklistServiceImpl tokenBlacklistService;
+    private final TokenBlacklistService tokenBlacklistService;
     private final JwtServiceImpl jwtService;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,
                                     HttpServletResponse response,
-                                    FilterChain filterChain
-    ) throws IOException, ServletException {
-
+                                    FilterChain filterChain) throws IOException, ServletException {
         log.debug(
             "(doFilterInternal)request: {}, response: {}, filterChain: {}",
             request,
@@ -69,8 +70,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter{
             if (email != null && SecurityContextHolder.getContext().getAuthentication() == null) {
                 
                 UserDetails userDetails = customUserDetailsService.loadUserByUsername(email);
-
-                if (jwtService.isTokenValid(token, userDetails)) {
+                
+                if (userDetails.isEnabled() && jwtService.isTokenValid(token, userDetails)) {
                     UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
                                 userDetails, null, userDetails.getAuthorities()
                             );
@@ -78,7 +79,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter{
                     SecurityContextHolder.getContext().setAuthentication(authToken);
                 }
             }
-        } catch (JwtException e) {
+        } catch (JwtException | UsernameNotFoundException e) {
             
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
             response.setContentType("application/json");

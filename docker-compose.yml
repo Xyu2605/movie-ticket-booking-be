@@ -37,6 +37,8 @@ services:
       - postgres_data:/var/lib/postgresql/data
     ports:
       - "5433:5432"
+    env_file:
+      - .env.dev
     healthcheck: *healthcheck-postgres
     deploy:
       resources:
@@ -47,7 +49,6 @@ services:
           memory: 512M
     networks:
       - app-internal 
-
   redis:
     <<: *common
     image: redis:7-alpine
@@ -62,6 +63,8 @@ services:
       - redis_data:/data
     ports:
       - "6379:6379"
+    env_file:
+      - .env.dev
     healthcheck: *healthcheck-redis
     deploy:
       resources:
@@ -70,9 +73,10 @@ services:
           memory: 768M
     networks:
       - app-internal
+
   minio:
     <<: *common
-    image: minio/minio:latest
+    image: pgsty/silo:latest
     container_name: movie-ticket-minio
     command: server /data --console-address ":9001"
     environment:
@@ -83,6 +87,8 @@ services:
     ports:
       - "9000:9000"
       - "9001:9001"
+    env_file:
+      - .env.dev
     healthcheck:
       test: ["CMD", "mc", "ready", "local"]
       interval: 30s
@@ -96,12 +102,12 @@ services:
           memory: 1G
     networks:
       - app-internal
+
   backend:
     <<: *common
     build:
       context: .
-      dockerfile: Dockerfile
-      target: runtime             
+      dockerfile: Dockerfile          
     image: movie-ticket-backend:${APP_VERSION:-latest}
     container_name: movie-ticket-backend
     environment:
@@ -120,11 +126,13 @@ services:
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
       JAVA_OPTS: >-
-        -XX:MaxRAMPercentage=75.0
+        -XX:MaxRAMPercentage=50.0
         -XX:+UseG1GC
         -XX:+HeapDumpOnOutOfMemoryError
     ports:
       - "8686:8080"
+    env_file:
+      - .env.dev
     depends_on:
       postgres:
         condition: service_healthy     
@@ -146,7 +154,8 @@ services:
         reservations:
           memory: 512M
     networks:
-      - app-network                    # ← cả internal + external
+      - app-network   
+      - app-internal                 # ← cả internal + external
 
   nginx:
     <<: *common

@@ -40,4 +40,12 @@ public interface UserRepository extends JpaRepository<User, UUID>{
     @EntityGraph(attributePaths = "role")
     Optional<User> findById(UUID id);
 
+    @Query ("""
+            SELECT u FROM User u
+            JOIN FETCH u.role r
+            LEFT JOIN FETCH r.permissions
+            where u.email = :email    
+        """)
+    Optional<User> findByEmailWithRole(@Param ("email") String email);
+
 }

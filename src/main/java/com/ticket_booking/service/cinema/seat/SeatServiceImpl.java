@@ -21,17 +21,17 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor 
 @Slf4j 
 public class SeatServiceImpl implements SeatService{
-    private final SeatRepository seatRepository;
-    private final RedisService<String, String, SeatDto> redisService;
-    private final CinemaRoomService cinemaRoomService;
+    // private final SeatRepository seatRepository;
+    // private final RedisService<String, String, SeatDto> redisService;
+    // private final CinemaRoomService cinemaRoomService;
 
-    @Override
-    @Transactional  
-    public List<SeatDto> createSeats(Long roomId, CreateSeatLayoutRequest request){
-        if(roomId == null || request == null || request.seats().isEmpty()){
-            throw new ApiException(ErrorCode.MISSING_REQUEST_PARAMETER);
-        }
-        CinemaRoom cinemaRoom = cinemaRoomService.getCinemaRoomEntityById(roomId, roomId);
+    // @Override
+    // @Transactional  
+    // public List<SeatDto> createSeats(Long roomId, CreateSeatLayoutRequest request){
+    //     if(roomId == null || request == null || request.seats().isEmpty()){
+    //         throw new ApiException(ErrorCode.MISSING_REQUEST_PARAMETER);
+    //     }
+    //     CinemaRoom cinemaRoom = cinemaRoomService.getCinemaRoomEntityById(roomId, roomId);
         
-    }
+    // }
 }

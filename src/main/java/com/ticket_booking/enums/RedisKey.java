@@ -6,6 +6,7 @@ public final class RedisKey {
 
     //Jwt
     public static final String BLACKLIST_PREFIX = "jwt:blacklist:";
+    public static final String AUTH_PRINCIPAL = "auth:principal:";
 
     //User
     public static final String USER_BY_ID = "user:id:";

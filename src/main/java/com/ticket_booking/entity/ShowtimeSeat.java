@@ -32,6 +32,7 @@ import lombok.Setter;
 @Entity
 @Table(
     name = "showtime_seat",
+    schema = "cinema",
     uniqueConstraints = @UniqueConstraint(
         name = "uk_showtime_seat",
         columnNames = {"showtime_id", "seat_id"}

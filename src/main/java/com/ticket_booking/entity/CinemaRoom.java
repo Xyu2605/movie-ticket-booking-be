@@ -8,6 +8,7 @@ import java.util.Set;
 import org.hibernate.annotations.DialectOverride.JoinFormula;
 
 import jakarta.annotation.Generated;
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -54,13 +55,16 @@ public class CinemaRoom {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(
-        name = "cenima_center_id",
+        name = "cinema_center_id",
         nullable = false
     )
     private CinemaCenter cinemaCenter;
 
-    @OneToMany(mappedBy = "room", fetch = FetchType.LAZY)
+    @OneToMany(mappedBy = "cinemaRoom", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<Seat> seats = new HashSet<>();
+
+    @OneToMany(mappedBy = "cinemaRoom", fetch = FetchType.LAZY)
+    private Set<Showtime> showtimes = new HashSet<>();
 
     @Column(name = "created_At")
     Instant createdAt;
