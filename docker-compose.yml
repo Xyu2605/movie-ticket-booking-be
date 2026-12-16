@@ -1,33 +1,9 @@
-x-common: &common
-  restart: unless-stopped
-  networks:
-    - app-network
-  logging:
-    driver: "json-file"
-    options:
-      max-size: "10m"
-      max-file: "3"
-
-x-healthcheck-postgres: &healthcheck-postgres
-  test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
-  interval: 10s
-  timeout: 5s
-  retries: 5
-  start_period: 30s
-
-x-healthcheck-redis: &healthcheck-redis
-  test: ["CMD-SHELL", "redis-cli -a ${SPRING_REDIS_PASSWORD} ping | grep PONG"]
-  interval: 10s
-  timeout: 5s
-  retries: 5
-  start_period: 10s
-
 services:
 
   postgres:
-    <<: *common
     image: postgres:17-alpine
     container_name: movie-ticket-postgres
+    restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
@@ -36,48 +12,51 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
     ports:
-      - "5433:5432"
-    env_file:
-      - .env.dev
-    healthcheck: *healthcheck-postgres
-    deploy:
-      resources:
-        limits:
-          cpus: "2.0"
-          memory: 2G
-        reservations:
-          memory: 512M
+      - "127.0.0.1:5433:5432"
     networks:
-      - app-internal 
+      - app-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
   redis:
-    <<: *common
     image: redis:7-alpine
     container_name: movie-ticket-redis
+    environment:
+      REDIS_PASSWORD: ${SPRING_REDIS_PASSWORD}
+    restart: unless-stopped
     command: >
       redis-server
       --requirepass ${SPRING_REDIS_PASSWORD}
       --appendonly yes
       --maxmemory 512mb
-      --maxmemory-policy allkeys-lru
+      --maxmemory-policy volatile-lru
     volumes:
       - redis_data:/data
     ports:
-      - "6379:6379"
-    env_file:
-      - .env.dev
-    healthcheck: *healthcheck-redis
-    deploy:
-      resources:
-        limits:
-          cpus: "1.0"
-          memory: 768M
+      - "127.0.0.1:6379:6379"
     networks:
-      - app-internal
+      - app-network
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" ping | grep PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
 
   minio:
-    <<: *common
     image: pgsty/silo:latest
     container_name: movie-ticket-minio
+    restart: unless-stopped
     command: server /data --console-address ":9001"
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER}
@@ -85,31 +64,27 @@ services:
     volumes:
       - minio_data:/data
     ports:
-      - "9000:9000"
-      - "9001:9001"
-    env_file:
-      - .env.dev
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
+    networks:
+      - app-network
     healthcheck:
       test: ["CMD", "mc", "ready", "local"]
       interval: 30s
       timeout: 10s
       retries: 3
       start_period: 30s
-    deploy:
-      resources:
-        limits:
-          cpus: "1.0"
-          memory: 1G
-    networks:
-      - app-internal
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
 
   backend:
-    <<: *common
     build:
       context: .
-      dockerfile: Dockerfile          
+      dockerfile: Dockerfile
     image: movie-ticket-backend:${APP_VERSION:-latest}
     container_name: movie-ticket-backend
+    restart: unless-stopped
     environment:
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB}
@@ -118,6 +93,7 @@ services:
       SPRING_REDIS_HOST: redis
       SPRING_REDIS_PORT: 6379
       SPRING_REDIS_PASSWORD: ${SPRING_REDIS_PASSWORD}
+      SERVER_FORWARD_HEADERS_STRATEGY: native
       MINIO_URL: http://minio:9000
       MINIO_PUBLIC_URL: ${MINIO_PUBLIC_URL:-http://localhost:9000}
       MINIO_ACCESS_KEY: ${MINIO_ROOT_USER}
@@ -126,16 +102,14 @@ services:
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
       JAVA_OPTS: >-
-        -XX:MaxRAMPercentage=50.0
+        -XX:MaxRAMPercentage=75.0
         -XX:+UseG1GC
         -XX:+HeapDumpOnOutOfMemoryError
-    ports:
-      - "8686:8080"
-    env_file:
-      - .env.dev
+    networks:
+      - app-network
     depends_on:
       postgres:
-        condition: service_healthy     
+        condition: service_healthy
       redis:
         condition: service_healthy
       minio:
@@ -145,22 +119,15 @@ services:
       interval: 30s
       timeout: 10s
       retries: 3
-      start_period: 60s                
-    deploy:
-      resources:
-        limits:
-          cpus: "2.0"
-          memory: 2G
-        reservations:
-          memory: 512M
-    networks:
-      - app-network   
-      - app-internal                 # ← cả internal + external
+      start_period: 60s
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
 
   nginx:
-    <<: *common
     image: nginx:1.27-alpine
     container_name: movie-ticket-nginx
+    restart: unless-stopped
     ports:
       - "80:80"
       - "443:443"
@@ -168,50 +135,21 @@ services:
       - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
       - ./nginx/conf.d:/etc/nginx/conf.d:ro
       - nginx_logs:/var/log/nginx
-      # - ./nginx/ssl:/etc/nginx/ssl:ro       # bật khi có SSL
-    depends_on:
-      backend:
-        condition: service_healthy     
-    healthcheck:
-      test: ["CMD", "wget", "--spider", "-q", "http://localhost/"]
-      interval: 30s
-      timeout: 5s
-      retries: 3
-    deploy:
-      resources:
-        limits:
-          cpus: "0.5"
-          memory: 256M
     networks:
       - app-network
-
-  # frontend:
-  #   <<: *common
-  #   build:
-  #     context: ./frontend
-  #     dockerfile: Dockerfile
-  #   container_name: movie-ticket-frontend
-  #   ports:
-  #     - "3000:80"
-  #   depends_on:
-  #     backend:
-  #       condition: service_healthy
-  #   networks:
-  #     - app-network
+    depends_on:
+      backend:
+        condition: service_healthy
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
 
 volumes:
   postgres_data:
-    driver: local
   redis_data:
-    driver: local
   minio_data:
-    driver: local
   nginx_logs:
-    driver: local
 
 networks:
   app-network:
     driver: bridge
-  app-internal:
-    driver: bridge
-    internal: true   

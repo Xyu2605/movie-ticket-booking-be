@@ -29,7 +29,7 @@ public interface CinemaRoomRepository  extends JpaRepository<CinemaRoom, Long>{
     CinemaRoom findByName(String name);
 
     @Query ("""
-        SELECT CinemaRoom cr
+        SELECT cr FROM CinemaRoom cr
         WHERE cr.cinemaCenter.id = :centerId
         AND cr.id = :id
     """)

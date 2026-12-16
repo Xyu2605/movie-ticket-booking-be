@@ -10,5 +10,5 @@ import com.ticket_booking.entity.Showtime;
 
 @Repository
 public interface ShowtimeRepository extends JpaRepository<Showtime, UUID>{
-    boolean existsByRoomIdAndStartTime(UUID roomId, Instant startTime);
+    boolean existsByCinemaRoom_IdAndStartTime(UUID cinemaRoomId, Instant startTime);
 }

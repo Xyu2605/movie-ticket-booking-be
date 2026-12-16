@@ -21,11 +21,19 @@ public class RedisConfiguration {
     @Value("${spring.data.redis.host}")
     private String redisHost;
 
+
+    @Value("${spring.data.redis.password:}")
+    private String password;
+
+
     @Bean
     public LettuceConnectionFactory redisConnectionFactory() {
         RedisStandaloneConfiguration config =new RedisStandaloneConfiguration();
         config.setHostName(redisHost);
         config.setPort(redisPort);
+        if (password != null && !password.isBlank()) {
+            config.setPassword(password);
+        }
 
         return new LettuceConnectionFactory(config);
     }

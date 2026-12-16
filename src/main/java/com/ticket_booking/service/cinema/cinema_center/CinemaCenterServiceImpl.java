@@ -9,8 +9,6 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.fasterxml.jackson.databind.JavaType;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ticket_booking.dto.CinemaCenterDto;
 import com.ticket_booking.dto.request.CreateCinemaCenterRequest;
 import com.ticket_booking.dto.request.UpdateCinemaCenterRequest;
@@ -24,6 +22,7 @@ import com.ticket_booking.service.redis.RedisService;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import tools.jackson.databind.ObjectMapper;
 
 @Service
 @RequiredArgsConstructor
@@ -32,8 +31,8 @@ public class CinemaCenterServiceImpl implements CinemaCenterService{
     private final CinemaCenterRepository cinemaCenterRepository;
     private final RedisService<String,String,CinemaCenterDto> redisService;
     private final CinemaCenterMapper cinemaCenterMapper;
-    private final StringRedisTemplate stringRedisTemplate;
-    private final ObjectMapper objectMapper;
+    // private final StringRedisTemplate stringRedisTemplate;
+    // private final ObjectMapper objectMapper;
     
     @Override
     public CinemaCenter getCinemaCenterEntityById(Long id){
@@ -62,61 +61,61 @@ public class CinemaCenterServiceImpl implements CinemaCenterService{
     
     @Override
     public List<CinemaCenterDto> getAll(){
-        Optional<List<CinemaCenterDto>> cached = getCachedAllCinemaCenters(RedisKey.ALL_CINEMA_CENTERS_KEY);
-        if(cached.isPresent()){
-            return cached.get();
-        }
+        // Optional<List<CinemaCenterDto>> cached = getCachedAllCinemaCenters(RedisKey.ALL_CINEMA_CENTERS_KEY);
+        // if(cached.isPresent()){
+        //     return cached.get();
+        // }
         List<CinemaCenterDto>  cinemaCenters = cinemaCenterRepository.findAll()
             .stream()
             .map(cinemaCenterMapper :: toDto)
             .collect(Collectors.toList());
-        setCachedAllCinemaCenter(RedisKey.ALL_CINEMA_CENTERS_KEY, cinemaCenters);    
+        // setCachedAllCinemaCenter(RedisKey.ALL_CINEMA_CENTERS_KEY, cinemaCenters);    
         return cinemaCenters;
     }
 
-    private Optional<List<CinemaCenterDto>> getCachedAllCinemaCenters(String key) {
-        try {
-            String json = stringRedisTemplate.opsForValue().get(key);
+    // private Optional<List<CinemaCenterDto>> getCachedAllCinemaCenters(String key) {
+    //     try {
+    //         String json = stringRedisTemplate.opsForValue().get(key);
 
-            if (json == null) {
-                log.debug("[Cache MISS] {}", key);
-                return Optional.empty();
-            }
+    //         if (json == null) {
+    //             log.debug("[Cache MISS] {}", key);
+    //             return Optional.empty();
+    //         }
 
-            JavaType listType = objectMapper.getTypeFactory()
-                    .constructCollectionType(
-                            List.class,
-                            CinemaCenterDto.class
-                    );
+    //         JavaType listType = objectMapper.getTypeFactory()
+    //                 .constructCollectionType(
+    //                         List.class,
+    //                         CinemaCenterDto.class
+    //                 );
 
-            List<CinemaCenterDto> cached =
-                    objectMapper.readValue(json, listType);
+    //         List<CinemaCenterDto> cached =
+    //                 objectMapper.readValue(json, listType);
 
-            log.info("[Cache HIT] {}", key);
-            return Optional.of(cached);
+    //         log.info("[Cache HIT] {}", key);
+    //         return Optional.of(cached);
 
-        } catch (Exception e) {
-            log.warn("[Cache Error] Redis read failed. key={}", key, e);
-            return Optional.empty();
-        }
-    }
+    //     } catch (Exception e) {
+    //         log.warn("[Cache Error] Redis read failed. key={}", key, e);
+    //         return Optional.empty();
+    //     }
+    // }
 
-    private void setCachedAllCinemaCenter(String key, List<CinemaCenterDto> cinemaCenters) {
-        try {
-            String json = objectMapper.writeValueAsString(cinemaCenters);
+    // private void setCachedAllCinemaCenter(String key, List<CinemaCenterDto> cinemaCenters) {
+    //     try {
+    //         String json = objectMapper.writeValueAsString(cinemaCenters);
 
-            stringRedisTemplate.opsForValue().set(
-                    key,
-                    json,
-                    Duration.ofMinutes(15)
-            );
+    //         stringRedisTemplate.opsForValue().set(
+    //                 key,
+    //                 json,
+    //                 Duration.ofMinutes(15)
+    //         );
 
-            log.info("[CACHE SET] key={}", key);
+    //         log.info("[CACHE SET] key={}", key);
 
-        } catch (Exception e) {
-            log.warn("[Cache Error] Redis write failed. key={}", key, e);
-        }
-    }
+    //     } catch (Exception e) {
+    //         log.warn("[Cache Error] Redis write failed. key={}", key, e);
+    //     }
+    // }
 
     private Optional<CinemaCenterDto> getCachedCinemaCenterDto(String key){
         try{

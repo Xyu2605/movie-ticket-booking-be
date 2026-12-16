@@ -6,7 +6,7 @@ spring:
     name: ticket_booking
 
   datasource:
-    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/ticket_booking}
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5433/ticket_booking}
     username: ${SPRING_DATASOURCE_USERNAME}
     password: ${SPRING_DATASOURCE_PASSWORD}
     hikari:
@@ -20,11 +20,9 @@ spring:
     locations: classpath:db/migration
     baseline-on-migrate: true
     baseline-version: 0
-    default-schema: cinema
-    schemas: cinema
   jpa:
     hibernate:
-      ddl-auto: validate        # dev only — prod: validate + Flyway
+      ddl-auto: validate
     open-in-view: false
     show-sql: true
     properties:
@@ -115,3 +113,12 @@ app:
         capacity: 80
         refill-token: 10
         refill-period-seconds: 1
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: always
+      show-components: always
