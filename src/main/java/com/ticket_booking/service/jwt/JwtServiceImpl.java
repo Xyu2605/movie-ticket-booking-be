@@ -55,14 +55,16 @@ public class JwtServiceImpl implements JwtService{
 
     @Override 
     public String generateAccessToken(UserDetails userDetails){
-        log.info("Start generate access token:");
-        return generateToken(userDetails, expiration);
+        String token = generateToken(userDetails, expiration);
+        log.info("Start generate access token:", token);
+        return token;
     }
 
     @Override 
     public String generateRefreshToken(UserDetails userDetails){
-        log.info("Start generate refesh token:");
-        return generateToken(userDetails, refreshExpiration);
+        String token = generateToken(userDetails, refreshExpiration);
+        log.info("Start generate refesh token:", token);
+        return token;
     }
 
     @Override 

@@ -83,6 +83,10 @@ services:
       context: .
       dockerfile: Dockerfile
     image: movie-ticket-backend:${APP_VERSION:-latest}
+    ports:
+      - "8686:8686"
+    env_file:
+      - .env.dev
     container_name: movie-ticket-backend
     restart: unless-stopped
     environment:
@@ -99,6 +103,8 @@ services:
       MINIO_ACCESS_KEY: ${MINIO_ROOT_USER}
       MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD}
       JWT_SECRET: ${JWT_SECRET}
+      JWT_EXPIRATION: ${JWT_EXPIRATION}
+      JWT_REFRESH_EXPIRATION: ${JWT_REFRESH_EXPIRATION}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
       JAVA_OPTS: >-
@@ -115,7 +121,7 @@ services:
       minio:
         condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "wget --spider -q http://localhost:8080/actuator/health || exit 1"]
+      test: ["CMD-SHELL", "wget --spider -q http://localhost:8686/actuator/health || exit 1"]
       interval: 30s
       timeout: 10s
       retries: 3

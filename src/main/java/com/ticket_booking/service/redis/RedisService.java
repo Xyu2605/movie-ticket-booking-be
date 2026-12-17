@@ -6,6 +6,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import org.springframework.data.redis.core.script.RedisScript;
+
 public interface RedisService<K, F, V> {
     
     void set(K key, V value);
@@ -37,4 +39,8 @@ public interface RedisService<K, F, V> {
     void expire(K key, Duration time);
     
     void evictAfterCommit(Collection<K> keys);
+
+    <T> T execute(RedisScript<T> script,List<K> keys,Object... args);
+
+    Object getHashValue(K key, Object hashKey);
 }

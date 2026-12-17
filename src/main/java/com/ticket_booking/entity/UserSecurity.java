@@ -24,7 +24,7 @@ import lombok.Setter;
 import lombok.ToString;
 
 @Entity
-@Table(name = "user_security")
+@Table(name = "user_security",schema = "public")
 @Getter
 @Setter
 @Builder
@@ -45,7 +45,7 @@ public class UserSecurity {
     private User user;
 
     @Column(name = "failed_attempts", nullable = false)
-    private Integer failedAttempts;
+    private Integer failedAttempts = 0;
 
     @Column(name = "window_started_at")
     private Instant windowStartedAt;
@@ -68,7 +68,7 @@ public class UserSecurity {
     @PrePersist
     protected void onCreate(){
         this.createdAt = Instant.now();
-
+        this.updatedAt = Instant.now();
         if(this.failedAttempts == null){
             this.failedAttempts = 0;
         }

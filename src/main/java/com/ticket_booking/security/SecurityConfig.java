@@ -4,6 +4,7 @@ import java.util.List;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
@@ -80,6 +81,10 @@ public class SecurityConfig {
                         "/v3/api-docs/**",
                         "/swagger-ui.html"
                 ).permitAll()
+                .requestMatchers(
+                    "/api/v1/auth/**"
+                ).permitAll()
+                .requestMatchers(HttpMethod.GET,"/api/v1/center").permitAll()
                 .anyRequest().authenticated()
             )
             .authenticationProvider(authenticationProvider)

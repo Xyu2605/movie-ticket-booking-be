@@ -47,13 +47,10 @@ public class UserServiceImpl implements UserService{
     
     private final UserRepository userRepository;
     private final RedisService<String, Object, String> redisService;
-    private final JwtServiceImpl jwtService;
-    private final RateLimitInterceptor rateLimitInterceptor;
     private final ObjectMapper objectMapper;
     private final UserMapper userMapper;
     private final PasswordEncoder passwordEncoder;
     private final RoleRepository roleRepository;
-    private final UserSecurityRepository userSecurityRepository;
 
     @Override
     @Transactional(readOnly = true)
@@ -101,19 +98,19 @@ public class UserServiceImpl implements UserService{
     @Transactional
     public UserDto createUser(CreateUserRequest request){
 
-        Optional<UserDto> existingUserOpt = findUserDtoByNormalizeEmail(request.email());
+        Optional<User> existingUserOpt = userRepository.findByEmail(normalizeEmail(request.email()));
         
         UserDto resultUser;
 
         if(existingUserOpt.isPresent()){
 
-            UserDto existingUser = existingUserOpt.get();
+            User existingUser = existingUserOpt.get();
             if(existingUser.isActive()){
-                log.warn("User already existed with email: {}", existingUser.email());
+                log.warn("User already existed with email: {}", existingUser.getEmail());
                 throw new ApiException(ErrorCode.USER_ALREADY_EXISTED);
             } 
             
-            log.warn("User with email: {} has been banned!", existingUser.email());
+            log.warn("User with email: {} has been banned!", existingUser.getEmail());
             throw new ApiException(ErrorCode.USER_BANNED);
         } else{
             
@@ -231,6 +228,7 @@ public class UserServiceImpl implements UserService{
     }
 
     private Optional<UserDto> findUserDtoByNormalizeEmail(String email){
+        log.info("email: {}", email);
         Optional<UserDto> cachedUser =  getCacheUserDtoByEmail(email);
         if(cachedUser.isPresent()){
             return cachedUser;
@@ -255,8 +253,6 @@ public class UserServiceImpl implements UserService{
         String normalizedEmail = request.email().trim().toLowerCase(Locale.ROOT);
         
         User newUser = new User();
-        UUID userId = UUID.randomUUID();
-        newUser.setId(userId);
         newUser.setFullName(request.fullName());
         newUser.setEmail(normalizedEmail);
         newUser.setPassword(passwordEncoder.encode(request.password()));
@@ -267,12 +263,9 @@ public class UserServiceImpl implements UserService{
         UserSecurity security = new UserSecurity();
         newUser.setUserSecurity(security);
         
-        try{
-            User savedUser = userRepository.saveAndFlush(newUser);
-            return userMapper.toDto(savedUser);
-        }catch(DataIntegrityViolationException e){
-            throw new ApiException(ErrorCode.USER_ALREADY_EXISTED);
-        }
+        User savedUser = userRepository.saveAndFlush(newUser);
+        return userMapper.toDto(savedUser);
+
     }
     
     private void setCacheUserDtoByEmail(String email, UserDto userDto){

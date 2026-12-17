@@ -32,7 +32,7 @@ import lombok.extern.slf4j.Slf4j;
 
 @Service
 @RequiredArgsConstructor
-@Slf4j
+@Slf4j 
 public class UserSecurityServiceImpl implements UserSecurityService{
 
     @Value("${app.security.login.max-failures}")
@@ -46,8 +46,6 @@ public class UserSecurityServiceImpl implements UserSecurityService{
 
     private final UserSecurityRepository userSecurityRepository;
     private final UserSecurityMapper userSecurityMapper;
-    private final UserService userService;
-    private final RedisService<String, Object, UserSecurityDto> redisService;
     private final RedisFailureCounterService redisFailureCounterService;
 
     @Override
@@ -60,9 +58,11 @@ public class UserSecurityServiceImpl implements UserSecurityService{
             checkLockInDb(userId);
             return;
         }
+
         if(lockedUntilMinutes.isPresent() && lockedUntilMinutes.get() > System.currentTimeMillis()){
-            long remaining = lockedUntilMinutes.get() - System.currentTimeMillis() / 60000 + 1;
-            throw buildLockedException(remaining);
+            long remainingMs = lockedUntilMinutes.get() - System.currentTimeMillis();
+            long minutes = Math.max(1, (remainingMs + 59_999) / 60_000);
+            throw buildLockedException(minutes);
         }
     }
 
@@ -70,55 +70,10 @@ public class UserSecurityServiceImpl implements UserSecurityService{
     @Transactional(readOnly = true)
     public UserSecurityDto getUserSecurityDto(UUID userId){
 
-        Optional<UserSecurityDto> cachedUserSecurity = getCachedUserSecurity(RedisKey.USER_SECURITY_BY_ID + userId.toString());
-
-        if(cachedUserSecurity.isPresent()){
-            return cachedUserSecurity.get();
-        }
-
         UserSecurity userSecurity = userSecurityRepository.findById(userId)
             .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND));
         UserSecurityDto dto = userSecurityMapper.toDto(userSecurity);
-        setCachedUserSecurity(RedisKey.USER_SECURITY_BY_ID + userId.toString(), dto);
         return dto;
-    }
-
-    private void setCachedUserSecurity(String key, UserSecurityDto userSecurityDto){
-        if(key == null || userSecurityDto == null){
-            return;
-        }
-
-        try{
-            redisService.set(key, userSecurityDto, Duration.ofMinutes(15));
-            log.debug("[Cache SET] key{}: value{}", key, userSecurityDto);
-        } catch(Exception e){
-            log.warn("[Cache Error] Redis write failed. key={}, error={}", key, e.getMessage());
-        }
-    }
-
-    private Optional<UserSecurityDto> getCachedUserSecurity(String cacheKey){
-        UserSecurityDto userSecurityDto;
-
-        try{
-            userSecurityDto = redisService.get(cacheKey);
-        } catch(Exception e){
-            log.warn("[Cache Error] Redis read failed. key={}, error={}", cacheKey, e.getMessage());
-            return Optional.empty();
-        }
-
-        if(userSecurityDto == null){
-            log.debug("[Cache MISS] {}", cacheKey);
-            return Optional.empty();
-        }
-
-        try{
-            log.debug("[Cache HIT] {}", cacheKey);
-            return Optional.of(userSecurityDto);
-        } catch(Exception e){
-            log.warn("[Cache Error] Corrupt entry, evicting. key={}, error={}", cacheKey, e.getMessage());
-            redisService.delete(cacheKey);
-            return Optional.empty();
-        }
     }
 
     @Override
@@ -148,13 +103,14 @@ public class UserSecurityServiceImpl implements UserSecurityService{
                 Instant lockedUntil = Instant.ofEpochMilli(result.lockedUntil());
                 log.warn("User {} locked until {}", userId, lockedUntil);
                 userSecurity.setLockedUntil(lockedUntil);
+                userSecurity.setFailedAttempts(0);
+                userSecurity.setWindowStartedAt(null);
             }
         } catch(DataAccessException e){
             log.warn("Redis unavailable, counting in DB: {}", e.getMessage());
             recordLoginFailureToDb(userSecurity, ip);
         }
         userSecurityRepository.save(userSecurity);
-        evictAfterCommit(userId);
     }
 
 
@@ -162,40 +118,25 @@ public class UserSecurityServiceImpl implements UserSecurityService{
     private void recordLoginFailureToDb(UserSecurity userSecurity, String ip) {
         Instant now = Instant.now();
 
-        boolean inWindow = userSecurity.getWindowStartedAt() != null && 
-                userSecurity.getWindowStartedAt()
-                .plusSeconds(failureWindowSeconds)
-                        .isAfter(now);
+        boolean inWindow = userSecurity.getWindowStartedAt() != null && userSecurity.getWindowStartedAt().plusSeconds(failureWindowSeconds).isAfter(now);
 
         // Nếu vẫn trong khoảng thời gian giới hạn
         if (inWindow) {
-            userSecurity.setFailedAttempts(
-                    userSecurity.getFailedAttempts() + 1
-            );
+            userSecurity.setFailedAttempts(userSecurity.getFailedAttempts() + 1);
         } else {
             // Nếu đã hết window thì bắt đầu lại
+
             userSecurity.setFailedAttempts(1);
             userSecurity.setWindowStartedAt(now);
         }
 
         // Nếu số lần đăng nhập sai đạt giới hạn
         if (userSecurity.getFailedAttempts() >= maxFailures) {
-            userSecurity.setLockedUntil(
-                    now.plusSeconds(lockDurationSeconds)
-            );
-
-            log.warn(
-                    "User {} LOCKED for {} seconds",
-                    userSecurity.getUserId(),
-                    lockDurationSeconds
-            );
+            userSecurity.setLockedUntil(now.plusSeconds(lockDurationSeconds));
+            userSecurity.setFailedAttempts(0);
+            userSecurity.setWindowStartedAt(null);
+            log.warn("User {} LOCKED for {} seconds",userSecurity.getUserId(),lockDurationSeconds);
         }
-
-        // Cập nhật cache
-        setCachedUserSecurity(
-                RedisKey.USER_SECURITY_BY_ID + userSecurity.getUserId(),
-                userSecurityMapper.toDto(userSecurity)
-        );
     }
 
 
@@ -204,7 +145,7 @@ public class UserSecurityServiceImpl implements UserSecurityService{
     public void resetLoginFailures(UUID userId){
         try{
             redisFailureCounterService.reset(userId);
-        } catch(Exception e){
+        } catch(DataAccessException e){
             log.warn("Redis reset failed: {}", e.getMessage());
         }
 
@@ -212,12 +153,12 @@ public class UserSecurityServiceImpl implements UserSecurityService{
         if(userSecurity.isPresent()){
             UserSecurity us = userSecurity.get();
             if(us.getLockedUntil() != null || us.getLastFailedIp() != null){
-                us.setFailedAttempts(null);
+                us.setFailedAttempts(0);
                 us.setWindowStartedAt(null);
+                us.setLockedUntil(null);
                 us.setLastFailedAt(null);
                 us.setLastFailedIp(null);
                 userSecurityRepository.save(us);
-                setCachedUserSecurity(RedisKey.USER_SECURITY_BY_ID + userId, userSecurityMapper.toDto(us));
                 log.debug("Reset failures for user {}", userId);
             }
         }
@@ -229,26 +170,4 @@ public class UserSecurityServiceImpl implements UserSecurityService{
             "Vui lòng thử lại sau " + remainingMinutes + " phút.");
     }
 
-    private void evictAfterCommit(UUID userId) {
-        String key = RedisKey.USER_SECURITY_BY_ID + userId;
-        // kiem tran transction con hoatt dong khon?
-        if (!TransactionSynchronizationManager.isSynchronizationActive() || !TransactionSynchronizationManager.isActualTransactionActive()) {
-            tryEvict(key);
-            return;
-        }
-        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-            @Override
-            public void afterCommit() {
-                tryEvict(key);
-            }
-        });
-    }
-
-    private void tryEvict(String key) {
-        try {
-            redisService.delete(key);
-        } catch (DataAccessException e) {
-            log.warn("Cache evict failed: key={}, error={}", key, e.getMessage());
-        }
-    }
 }

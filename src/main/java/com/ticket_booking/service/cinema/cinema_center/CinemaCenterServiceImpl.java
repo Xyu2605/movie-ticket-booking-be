@@ -154,6 +154,7 @@ public class CinemaCenterServiceImpl implements CinemaCenterService{
             CinemaCenter newCinemaCenter = new CinemaCenter();
             newCinemaCenter.setName(request.name());
             newCinemaCenter.setCode(request.code());
+            newCinemaCenter.setAddress(request.address());
             CinemaCenter saved = cinemaCenterRepository.save(newCinemaCenter);
             redisService.evictAfterCommit(List.of(RedisKey.ALL_CINEMA_CENTERS_KEY));
             CinemaCenterDto dto = cinemaCenterMapper.toDto(saved);

@@ -11,6 +11,7 @@ import lombok.*;
 @Entity
 @Table(
     name = "roles",
+    schema = "public",
     uniqueConstraints = {
         @UniqueConstraint(name = "uk_roles_type", columnNames = "type"),
         @UniqueConstraint(name = "uk_roles_name", columnNames = "name")

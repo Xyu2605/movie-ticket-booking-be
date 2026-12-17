@@ -33,6 +33,7 @@ import lombok.ToString;
 @Entity
 @Table(
     name = "users",
+    schema = "public",
     uniqueConstraints = {
         @UniqueConstraint(name = "uk_users_email", columnNames = "email"),
         @UniqueConstraint(name = "uk_users_provider", columnNames = {"auth_provider", "provider_id"})
@@ -92,6 +93,7 @@ public class User {
         Instant now = Instant.now();
         this.createdAt = now;
         this.updatedAt = now;
+        this.isActive = true;
         if (this.authProvider == null) {
             this.authProvider = AuthProvider.LOCAL;
         }

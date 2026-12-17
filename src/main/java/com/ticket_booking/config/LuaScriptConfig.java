@@ -17,7 +17,6 @@ public class LuaScriptConfig {
         DefaultRedisScript<List<Long>> script = new DefaultRedisScript<>();
 
         script.setLocation(new ClassPathResource("scripts/record_failure.lua"));
-
         return script;
     }
 }

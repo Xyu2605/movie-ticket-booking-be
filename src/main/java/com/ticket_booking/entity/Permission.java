@@ -24,7 +24,7 @@ import lombok.Setter;
 import lombok.ToString;
 
 @Entity
-@Table(name = "permissions")
+@Table(name = "permissions", schema = "public")
 @Getter
 @Setter
 @NoArgsConstructor

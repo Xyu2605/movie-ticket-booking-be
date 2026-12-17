@@ -49,7 +49,6 @@ public class AuthServiceImpl implements AuthService {
     private final CookieService cookieService;
 
     @Override
-    @Transactional
     public LoginResult login(LoginRequest request,HttpServletRequest httpServletRequest) {
 
         // 1. Tìm user

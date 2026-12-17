@@ -10,6 +10,7 @@ import java.util.concurrent.TimeUnit;
 
 import org.springframework.data.redis.core.HashOperations;
 import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.data.redis.core.script.RedisScript;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
@@ -104,6 +105,16 @@ public class RedisServiceImpl<K, F, V> implements RedisService<K, F, V>{
     @Override
     public void expire(K key, Duration time){
         redisTemplate.expire(key, time);
+    }
+
+    @Override 
+    public <T> T execute(RedisScript<T> script, List<K> keys,Object... args) {
+        return redisTemplate.execute(script, keys, args);
+    }
+
+    @Override
+    public Object getHashValue(K key, Object hashKey) {
+        return redisTemplate.opsForHash().get(key, hashKey);
     }
 
     @Override
